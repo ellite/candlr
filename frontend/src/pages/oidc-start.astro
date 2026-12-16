@@ -2,6 +2,7 @@
 import Layout from "../layouts/Layout.astro";
 import * as m from "../paraglide/messages.js";
 import { apiJson } from "../lib/api";
+import { nextPath } from "../lib/nextPath";
 
 // Initiate the OIDC flow: get the provider's auth URL and a fresh state token
 // from the backend, set the state as an httpOnly cookie on the browser, then
@@ -11,7 +12,7 @@ import { apiJson } from "../lib/api";
 let errorMsg = "";
 
 const rawNext = Astro.url.searchParams.get("next") || "";
-const nextPath = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/";
+const destination = nextPath(rawNext);
 
 try {
   const { auth_url, state } = await apiJson<{ auth_url: string; state: string }>("/oidc/authorize");
@@ -23,7 +24,7 @@ try {
     sameSite: "lax",
     maxAge: 600, // 10 minutes
   });
-  Astro.cookies.set("oidc_next", nextPath, {
+  Astro.cookies.set("oidc_next", destination, {
     path: "/",
     httpOnly: true,
     secure: import.meta.env.PROD,

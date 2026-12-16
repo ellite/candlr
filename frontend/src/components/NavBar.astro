@@ -5,7 +5,7 @@ import Logo from "./Logo.astro";
 
 interface Props {
   user: { username: string; is_admin?: boolean };
-  activePage?: "dashboard" | "events" | "calendar" | "settings" | "admin";
+  activePage?: "dashboard" | "events" | "calendar" | "settings" | "admin" | "shared";
 }
 const { user, activePage } = Astro.props;
 
@@ -50,7 +50,8 @@ const links = [
         aria-expanded="false"
         class="flex items-center gap-2 px-1.5 py-1 rounded-lg hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors"
       >
-        <div class="w-6 h-6 rounded-full bg-zinc-900 dark:bg-white flex items-center justify-center flex-shrink-0">
+        <div class="relative w-6 h-6 rounded-full bg-zinc-900 dark:bg-white flex items-center justify-center flex-shrink-0">
+          <span id="shared-dot" hidden class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-accent ring-2 ring-white dark:ring-zinc-900"></span>
           <span class="text-[10px] font-medium text-white dark:text-zinc-900">
             {user.username[0]?.toUpperCase()}
           </span>
@@ -81,6 +82,20 @@ const links = [
             {m.nav_admin()}
           </a>
         )}
+        <a
+          href="/shared-with-me"
+          class={`flex items-center gap-2 px-3 py-2 text-sm transition-colors ${
+            activePage === "shared"
+              ? "text-zinc-900 dark:text-white font-medium"
+              : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/5"
+          }`}
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-4.5a1 1 0 00-.9.55l-.7 1.4a1 1 0 01-.9.55h-4a1 1 0 01-.9-.55l-.7-1.4a1 1 0 00-.9-.55H4" />
+          </svg>
+          {m.nav_shared()}
+          <span id="shared-badge" hidden class="ml-auto min-w-[1.25rem] px-1.5 py-0.5 rounded-full bg-accent text-white text-[10px] leading-none text-center font-medium"></span>
+        </a>
         <a
           href="/settings"
           class={`flex items-center gap-2 px-3 py-2 text-sm transition-colors ${
@@ -150,6 +165,18 @@ const links = [
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeMenu();
   });
+
+  // Pending shared cards: a dot on the avatar and a count on the menu entry.
+  const badge = document.getElementById("shared-badge");
+  const dot = document.getElementById("shared-dot");
+  fetch("/api/card-shares/count")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      if (!data || !data.count) return;
+      if (badge) { badge.textContent = String(data.count); badge.removeAttribute("hidden"); }
+      dot?.removeAttribute("hidden");
+    })
+    .catch(() => {});
 
   document.getElementById("logout-btn")?.addEventListener("click", async () => {
     await fetch("/api/auth/logout", { method: "POST" });

@@ -221,6 +221,27 @@ class PersonUpdate(BaseModel):
     _strip_address = field_validator("address")(_clean_address)
 
 
+class CardEventInput(EventInput):
+    id: Optional[int] = Field(default=None, ge=1)
+
+
+class CardSave(BaseModel):
+    """Complete card contents, including added and removed dates."""
+    name: str = Field(min_length=1, max_length=100)
+    address: Optional[str] = Field(default=None, max_length=500)
+    events: list[CardEventInput] = Field(min_length=1, max_length=5000)
+
+    _strip_address = field_validator("address")(_clean_address)
+
+    @field_validator("name")
+    @classmethod
+    def clean_name(cls, value):
+        value = value.strip()
+        if not value:
+            raise ValueError("Name must not be blank")
+        return value
+
+
 class PersonOut(BaseModel):
     id: int
     name: str
@@ -287,3 +308,36 @@ class CardDavOut(BaseModel):
     last_sync_at: Optional[datetime]
     last_error: Optional[str]
     last_result: Optional[dict]
+
+
+# Card sharing between users
+class ShareCardRequest(BaseModel):
+    email: EmailStr
+
+
+class CardShareEventOut(BaseModel):
+    type_name: str
+    interval: int
+    unit: str
+    month: int
+    day: int
+    year: Optional[int] = None
+    year_known: bool
+    notes: Optional[str] = None
+    notify: bool
+
+
+class CardShareOut(BaseModel):
+    id: int
+    sender_username: str
+    name: str
+    address: Optional[str] = None
+    image_url: Optional[str] = None
+    events: list[CardShareEventOut]
+    created_at: Optional[datetime] = None
+
+    model_config = {"from_attributes": True}
+
+
+class CardShareCount(BaseModel):
+    count: int

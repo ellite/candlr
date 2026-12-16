@@ -1,0 +1,65 @@
+---
+import Layout from "../layouts/Layout.astro";
+import * as m from "../paraglide/messages.js";
+import { apiJson, backendUnavailable, isUnauthorized } from "../lib/api";
+const cookies = Astro.request.headers.get("cookie") ?? "";
+const [result] = await Promise.allSettled([apiJson<any>("/auth/me", { cookies })]);
+if (result.status === "rejected") {
+  if (isUnauthorized(result.reason)) {
+    Astro.cookies.delete("candlr_token", { path: "/" });
+    return Astro.redirect(`/login?next=${encodeURIComponent(Astro.url.pathname + Astro.url.search)}`);
+  }
+  return backendUnavailable();
+}
+Astro.response.headers.set("Cache-Control", "no-store");
+Astro.response.headers.set("Referrer-Policy", "no-referrer");
+Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow");
+---
+<Layout title={m.connect_title()} user={result.value}>
+  <main class="max-w-md mx-auto px-4 py-10 space-y-5">
+    <h1 class="text-2xl font-semibold">{m.connect_title()}</h1>
+    <p>{m.connect_description()}</p>
+    <form id="connect-form" class="card p-6 space-y-4">
+      <label class="label" for="user-code">{m.connect_code()}</label>
+      <input id="user-code" class="input uppercase" autocomplete="off" required maxlength="32" placeholder="XXXXX-XXXXX" />
+      <p id="device" class="hidden"></p>
+      <p id="connect-error" class="text-red-600" role="alert"></p>
+      <button id="connect-submit" class="btn-primary" type="submit">{m.connect_check()}</button>
+    </form>
+    <p id="connected" class="hidden" role="status">{m.connect_success()}</p>
+  </main>
+</Layout>
+<script>
+  import * as m from "../paraglide/messages.js";
+  const form = document.querySelector<HTMLFormElement>("#connect-form")!;
+  const input = document.querySelector<HTMLInputElement>("#user-code")!;
+  const button = document.querySelector<HTMLButtonElement>("#connect-submit")!;
+  const error = document.querySelector<HTMLElement>("#connect-error")!;
+  const device = document.querySelector<HTMLElement>("#device")!;
+  input.value = new URLSearchParams(location.search).get("code") ?? "";
+  let inspectedCode = "";
+  input.addEventListener("input", () => { inspectedCode = ""; device.classList.add("hidden"); button.textContent = m.connect_check(); });
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const approve = inspectedCode === input.value && inspectedCode !== "";
+    button.disabled = true;
+    error.textContent = "";
+    try {
+      const res = await fetch(`/api/client/device/${approve ? "approve" : "inspect"}`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user_code: input.value }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : m.connect_failed());
+      if (approve) {
+        form.classList.add("hidden");
+        document.querySelector("#connected")!.classList.remove("hidden");
+      } else {
+        inspectedCode = input.value;
+        device.textContent = m.connect_confirm({ device: data.device_name, username: data.username });
+        device.classList.remove("hidden");
+        button.textContent = m.connect_approve();
+      }
+    } catch (e) { error.textContent = e instanceof Error ? e.message : m.connect_failed(); }
+    finally { button.disabled = false; }
+  });
+</script>

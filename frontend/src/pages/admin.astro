@@ -170,6 +170,7 @@ const users = (await apiJson<AdminUser[]>("/settings/users", { cookies }).catch(
   <script>
     import { showToast } from "../lib/toast.js";
     import * as m from "../paraglide/messages.js";
+    import { errorDetail } from "../lib/apiError";
 
     // ── Add user ──
     const usersBody = document.getElementById("users-body")!;
@@ -263,8 +264,7 @@ const users = (await apiJson<AdminUser[]>("/settings/users", { cookies }).catch(
         });
         if (!res.ok) {
           const text = await res.text();
-          let detail = m.admin_add_failed();
-          try { detail = JSON.parse(text).detail ?? detail; } catch {}
+          const detail = errorDetail(text, m.admin_add_failed(), { username: m.auth_username(), email: m.auth_email(), password: m.auth_password() });
           throw new Error(detail);
         }
         const created = await res.json();
@@ -295,8 +295,7 @@ const users = (await apiJson<AdminUser[]>("/settings/users", { cookies }).catch(
         });
         if (!res.ok) {
           const text = await res.text();
-          let detail = m.admin_update_failed();
-          try { detail = JSON.parse(text).detail ?? detail; } catch {}
+          const detail = errorDetail(text, m.admin_update_failed());
           throw new Error(detail);
         }
 
@@ -351,8 +350,7 @@ const users = (await apiJson<AdminUser[]>("/settings/users", { cookies }).catch(
         const res = await fetch(`/api/settings/users/${userId}`, { method: "DELETE" });
         if (!res.ok) {
           const text = await res.text();
-          let detail = m.admin_delete_failed();
-          try { detail = JSON.parse(text).detail ?? detail; } catch {}
+          const detail = errorDetail(text, m.admin_delete_failed());
           throw new Error(detail);
         }
         document.querySelector(`[data-user-row="${userId}"]`)?.remove();

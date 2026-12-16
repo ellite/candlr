@@ -25,6 +25,7 @@ from ..config import settings
 from ..notifiers import email as email_notifier
 from ..notifiers.errors import NotifierError
 from ..images import delete_image
+from .card_shares import delete_user_share_files
 from ..seed import seed_default_event_types
 from ..two_factor import begin_login
 from ..models import TwoFactorAuth
@@ -50,14 +51,14 @@ def _set_auth_cookie(response: Response, token: str, remember: bool = False):
     )
 
 
-def _create_session(db: Session, user: User, remember: bool = False) -> str:
+def _create_session(db: Session, user: User, remember: bool = False, device_name: str = "Browser") -> str:
     token, jti, expires_at = create_access_token(user.id, remember)
     # prune expired sessions for this user opportunistically
     db.query(UserSession).filter(
         UserSession.user_id == user.id,
         UserSession.expires_at <= datetime.now(timezone.utc),
     ).delete()
-    db.add(UserSession(jti=jti, user_id=user.id, expires_at=expires_at, remember=remember))
+    db.add(UserSession(jti=jti, user_id=user.id, expires_at=expires_at, remember=remember, device_name=device_name))
     db.commit()
     return token
 
@@ -199,9 +200,10 @@ def login(request: Request, data: UserLogin, response: Response, db: Session = D
 def logout(
     response: Response,
     candlr_token: Optional[str] = Cookie(default=None),
-    _: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    # Also clear an expired or revoked cookie. Requiring a live session here
+    # would strand a browser whose current session was revoked from Settings.
     if candlr_token:
         decoded = decode_token(candlr_token)
         if decoded:
@@ -280,6 +282,7 @@ def delete_account(
         if person.image_filename:
             delete_image(person.image_filename)
 
+    delete_user_share_files(db, current_user.id)
     db.delete(current_user)
     db.commit()
     response.delete_cookie(key=COOKIE_NAME)

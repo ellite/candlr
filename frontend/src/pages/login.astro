@@ -7,25 +7,24 @@ import Logo from "../components/Logo.astro";
 import AuthHero from "../components/AuthHero.astro";
 import PasswordInput from "../components/PasswordInput.astro";
 import { apiJson } from "../lib/api";
+import { nextPath } from "../lib/nextPath";
+
+const destination = nextPath(Astro.url.searchParams.get("next"));
 
 if (Astro.cookies.get("candlr_token")?.value) {
-  return Astro.redirect("/");
+  return Astro.redirect(destination);
 }
 
 const cookies = Astro.request.headers.get("cookie") ?? "";
 
-const oidcConfig = await apiJson<{ enabled: boolean; provider_name: string; disable_password_login: boolean }>(
-  "/oidc/config",
-  { cookies }
-).catch(() => ({ enabled: false, provider_name: "SSO", disable_password_login: false }));
-
-const registration = await apiJson<{ enabled: boolean }>("/auth/registration-status", { cookies }).catch(() => ({
-  enabled: false,
-}));
-
-const passwordReset = await apiJson<{ enabled: boolean }>("/auth/password-reset-status", { cookies }).catch(() => ({
-  enabled: false,
-}));
+const [oidcResult, registrationResult, resetResult] = await Promise.allSettled([
+  apiJson<{ enabled: boolean; provider_name: string; disable_password_login: boolean }>("/oidc/config", { cookies }),
+  apiJson<{ enabled: boolean }>("/auth/registration-status", { cookies }),
+  apiJson<{ enabled: boolean }>("/auth/password-reset-status", { cookies }),
+]);
+const oidcConfig = oidcResult.status === "fulfilled" ? oidcResult.value : { enabled: false, provider_name: "SSO", disable_password_login: false };
+const registration = registrationResult.status === "fulfilled" ? registrationResult.value : { enabled: false };
+const passwordReset = resetResult.status === "fulfilled" ? resetResult.value : { enabled: false };
 ---
 
 <Layout title={m.auth_title_login()}>
@@ -52,7 +51,7 @@ const passwordReset = await apiJson<{ enabled: boolean }>("/auth/password-reset-
 
           {oidcConfig.enabled && (
             <a
-              href="/oidc-start"
+              href={`/oidc-start?next=${encodeURIComponent(destination)}`}
               class="btn-secondary flex items-center justify-center gap-2 w-full"
             >
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
@@ -101,7 +100,7 @@ const passwordReset = await apiJson<{ enabled: boolean }>("/auth/password-reset-
 
         {!oidcConfig.disable_password_login && registration.enabled && (
           <p class="text-sm text-zinc-600 dark:text-zinc-300 mt-4">
-            {m.auth_no_account()} <a href="/register" class="text-accent dark:text-accent-light font-medium hover:underline">{m.auth_create_one()}</a>
+            {m.auth_no_account()} <a href={`/register?next=${encodeURIComponent(destination)}`} class="text-accent dark:text-accent-light font-medium hover:underline">{m.auth_create_one()}</a>
           </p>
         )}
       </div>
@@ -110,6 +109,8 @@ const passwordReset = await apiJson<{ enabled: boolean }>("/auth/password-reset-
 
   <script>
     import * as m from "../paraglide/messages.js";
+    import { errorDetail } from "../lib/apiError";
+    import { nextPath } from "../lib/nextPath";
 
     const btn = document.getElementById("login-btn") as HTMLButtonElement | null;
     const errEl = document.getElementById("error-msg")!;
@@ -133,8 +134,7 @@ const passwordReset = await apiJson<{ enabled: boolean }>("/auth/password-reset-
         });
         if (!res.ok) {
           const text = await res.text();
-          let detail = m.auth_login_failed();
-          try { detail = JSON.parse(text).detail ?? detail; } catch {}
+          const detail = errorDetail(text, m.auth_login_failed());
           throw new Error(detail);
         }
         const data = await res.json();
@@ -142,7 +142,8 @@ const passwordReset = await apiJson<{ enabled: boolean }>("/auth/password-reset-
         if (data.language) {
           document.cookie = "candlr_language=" + data.language + "; path=/; max-age=34560000; samesite=lax";
         }
-        window.location.href = data.requires_2fa ? "/two-factor" : "/";
+        const destination = nextPath(new URLSearchParams(location.search).get("next"));
+        window.location.href = data.requires_2fa ? `/two-factor?next=${encodeURIComponent(destination)}` : destination;
       } catch (e: any) {
         errEl.textContent = e.message;
         errEl.classList.remove("hidden");

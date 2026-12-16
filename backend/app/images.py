@@ -114,3 +114,17 @@ def delete_image(filename: str) -> None:
         return
     path = settings.images_dir / Path(filename).name  # .name strips any path components
     path.unlink(missing_ok=True)
+
+
+def copy_image(filename: str | None) -> str | None:
+    """Duplicates a stored image under a new random name, so two owners never
+    share one file (deleting it for one would break the other). Returns None
+    if there is nothing to copy."""
+    if not filename:
+        return None
+    source = settings.images_dir / Path(filename).name
+    if not source.is_file():
+        return None
+    new_name = f"{secrets.token_hex(16)}{source.suffix}"
+    (settings.images_dir / new_name).write_bytes(source.read_bytes())
+    return new_name

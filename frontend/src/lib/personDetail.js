@@ -13,6 +13,7 @@ import { formatDate, ageLabel, dueLabel, highlightNumber } from "./dates.js";
 import { reminderLineHtml } from "./reminders.js";
 import { showToast } from "./toast.js";
 import * as m from "../paraglide/messages.js";
+import { errorDetail } from "./apiError";
 import { lockScroll, unlockScroll } from "./scrollLock.js";
 
 marked.setOptions({ breaks: true });
@@ -132,6 +133,43 @@ export function createPersonDetail({ onEditCard, onEditEvent, onAddEvent, onDele
 
   document.getElementById("detail-delete-person-btn").addEventListener("click", () => {
     openConfirm("person", currentPerson.id, m.person_delete_card_title(), m.person_delete_card_message({ name: currentPerson.name }));
+  });
+
+  // ── Share with another user ──
+  const shareModal = document.getElementById("share-modal");
+  const shareForm = document.getElementById("share-form");
+  const shareEmail = document.getElementById("share-email");
+  const shareSubmit = document.getElementById("share-submit");
+  const closeShare = () => shareModal.classList.add("hidden");
+  shareModal.querySelectorAll(".share-cancel").forEach((el) => el.addEventListener("click", closeShare));
+  shareModal.querySelector(".share-backdrop").addEventListener("click", closeShare);
+  document.getElementById("detail-share-btn").addEventListener("click", () => {
+    shareEmail.value = "";
+    shareModal.classList.remove("hidden");
+    shareEmail.focus();
+  });
+  shareForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    shareSubmit.disabled = true;
+    shareSubmit.textContent = m.share_sending();
+    try {
+      const res = await fetch(`/api/people/${currentPerson.id}/share`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: shareEmail.value.trim() }),
+      });
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(errorDetail(text, m.share_failed(), { email: m.share_email() }));
+      }
+      closeShare();
+      showToast(m.share_sent());
+    } catch (err) {
+      showToast(err.message, "error");
+    } finally {
+      shareSubmit.disabled = false;
+      shareSubmit.textContent = m.share_send();
+    }
   });
 
   // ── Shared confirm modal ──

@@ -1,0 +1,47 @@
+---
+import * as m from "../paraglide/messages.js";
+---
+<section class="card p-6 space-y-4">
+  <h2 class="text-sm font-medium">{m.sessions_title()}</h2>
+  <p class="text-sm text-zinc-600 dark:text-zinc-300">{m.sessions_description()}</p>
+  <ul id="session-list" class="space-y-3"></ul>
+  <p id="session-error" role="alert" class="text-sm text-red-600"></p>
+</section>
+<script>
+  import * as m from "../paraglide/messages.js";
+  const list = document.querySelector<HTMLElement>("#session-list")!;
+  const error = document.querySelector<HTMLElement>("#session-error")!;
+  async function load() {
+    try {
+      const res = await fetch("/api/client/sessions");
+      if (!res.ok) throw new Error(m.sessions_failed());
+      const sessions = await res.json() as { id: string; device_name: string; current: boolean; expires_at: string }[];
+      list.replaceChildren(...sessions.map(session => {
+        const row = document.createElement("li");
+        row.className = "flex items-center justify-between gap-4 text-sm";
+        const label = document.createElement("span");
+        const date = new Date(session.expires_at.endsWith("Z") || /[+-]\d\d:\d\d$/.test(session.expires_at) ? session.expires_at : session.expires_at + "Z");
+        label.textContent = session.device_name + (session.current ? ` (${m.sessions_current()})` : "") + " · " + m.sessions_expiry({ date: date.toLocaleDateString() });
+        const revoke = document.createElement("button");
+        revoke.type = "button";
+        revoke.className = "btn-secondary shrink-0";
+        revoke.textContent = m.sessions_revoke();
+        revoke.addEventListener("click", async () => {
+          if (!confirm(m.sessions_confirm())) return;
+          revoke.disabled = true;
+          try {
+            const res = await fetch(`/api/client/sessions/${session.id}`, { method: "DELETE" });
+            if (!res.ok) throw new Error(m.sessions_failed());
+            if (session.current) {
+              await fetch("/api/auth/logout", { method: "POST" });
+              location.href = "/login";
+            } else row.remove();
+          } catch (e) { error.textContent = e instanceof Error ? e.message : m.sessions_failed(); revoke.disabled = false; }
+        });
+        row.append(label, revoke);
+        return row;
+      }));
+    } catch (e) { error.textContent = e instanceof Error ? e.message : m.sessions_failed(); }
+  }
+  load();
+</script>

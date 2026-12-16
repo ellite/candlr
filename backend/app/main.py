@@ -6,6 +6,7 @@ from slowapi.middleware import SlowAPIMiddleware
 from .config import settings
 from .limiter import limiter
 from .routers import two_factor
+from .routers import client, card_shares
 from .routers import auth, oidc, notifications, event_types, people, data, calendar_feed, shares, carddav, settings as settings_router
 
 docs_url = "/docs" if settings.docs_enabled else None
@@ -31,10 +32,13 @@ async def security_headers(request: Request, call_next) -> Response:
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    if request.url.path.startswith(("/client/", "/auth/", "/oidc/")):
+        response.headers["Cache-Control"] = "no-store"
     return response
 
 
 app.include_router(auth.router)
+app.include_router(client.router)
 app.include_router(two_factor.router)
 app.include_router(oidc.router)
 app.include_router(notifications.router)
@@ -43,6 +47,7 @@ app.include_router(people.router)
 app.include_router(data.router)
 app.include_router(calendar_feed.router)
 app.include_router(shares.router)
+app.include_router(card_shares.router)
 app.include_router(carddav.router)
 app.include_router(settings_router.router)
 

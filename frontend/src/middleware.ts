@@ -20,6 +20,8 @@ const PUBLIC_PAGES = [
 
 const PUBLIC_API_ROUTES = [
   "/api/health",
+  "/api/client/config",
+  "/api/client/device",
   "/api/auth/login",
   "/api/auth/2fa/verify",
   "/api/auth/register",
@@ -59,6 +61,11 @@ function withHeaders(response: Response, pathname: string): Response {
   }
   // Keep the secret token out of referrers and search indexes.
   if (pathname.startsWith("/shared/") || pathname.startsWith("/api/share/")) {
+    response.headers.set("Referrer-Policy", "no-referrer");
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
+  if (pathname === "/connect") {
+    response.headers.set("Cache-Control", "no-store");
     response.headers.set("Referrer-Policy", "no-referrer");
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
   }
@@ -122,6 +129,13 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   const token = context.cookies.get("candlr_token");
   if (!token?.value) {
+    // API clients need JSON 401s instead of a successful HTML login page.
+    // Keep anonymous access limited to the explicit public routes above.
+    if (pathname.startsWith("/api/")) return withHeaders(new Response(
+      JSON.stringify({ detail: "Not authenticated" }),
+      { status: 401, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } },
+    ), pathname);
+    if (pathname === "/connect") return withHeaders(context.redirect(`/login?next=${encodeURIComponent(pathname + context.url.search)}`), pathname);
     return context.redirect("/login");
   }
 

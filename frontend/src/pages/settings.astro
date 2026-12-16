@@ -1,6 +1,7 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import TwoFactorSettings from "../components/TwoFactorSettings.astro";
+import ConnectedDevices from "../components/ConnectedDevices.astro";
 import PasswordInput from "../components/PasswordInput.astro";
 import LanguageSwitcher from "../components/LanguageSwitcher.astro";
 import { apiJson, isUnauthorized, backendUnavailable } from "../lib/api";
@@ -56,6 +57,8 @@ const notifyTime = notifyPreferencesResult.status === "fulfilled" ? notifyPrefer
       <h1 class="text-lg font-semibold tracking-tight">{m.settings_title()}</h1>
       <p class="text-sm text-zinc-600 dark:text-zinc-300 mt-1">{m.settings_subtitle()}</p>
     </div>
+
+    <ConnectedDevices />
 
     <section class="card p-6">
       <h2 class="text-sm font-medium mb-4">{m.settings_account_title()}</h2>
@@ -640,6 +643,7 @@ const notifyTime = notifyPreferencesResult.status === "fulfilled" ? notifyPrefer
 
   <script>
     import * as m from "../paraglide/messages.js";
+    import { errorDetail } from "../lib/apiError";
     import { getLocale } from "../paraglide/runtime.js";
 
     const { hasPassword, initialChannels, vapidPublicKey, notifyTime, initialCarddav } = JSON.parse(document.getElementById("settings-data").textContent);
@@ -682,8 +686,7 @@ const notifyTime = notifyPreferencesResult.status === "fulfilled" ? notifyPrefer
         });
         if (!res.ok) {
           const text = await res.text();
-          let detail = m.settings_password_update_failed();
-          try { detail = JSON.parse(text).detail ?? detail; } catch {}
+          const detail = errorDetail(text, m.settings_password_update_failed(), { current_password: m.settings_current_password(), new_password: m.settings_new_password() });
           throw new Error(detail);
         }
         document.getElementById("current-password").value = "";
@@ -1128,8 +1131,7 @@ const notifyTime = notifyPreferencesResult.status === "fulfilled" ? notifyPrefer
         });
         if (!res.ok) {
           const text = await res.text();
-          let detail = m.settings_account_delete_failed();
-          try { detail = JSON.parse(text).detail ?? detail; } catch {}
+          const detail = errorDetail(text, m.settings_account_delete_failed());
           throw new Error(detail);
         }
         window.location.href = "/login";
@@ -1177,8 +1179,7 @@ const notifyTime = notifyPreferencesResult.status === "fulfilled" ? notifyPrefer
         });
         if (!res.ok) {
           const text = await res.text();
-          let detail = m.settings_events_delete_failed();
-          try { detail = JSON.parse(text).detail ?? detail; } catch {}
+          const detail = errorDetail(text, m.settings_events_delete_failed());
           throw new Error(detail);
         }
         window.location.href = "/";

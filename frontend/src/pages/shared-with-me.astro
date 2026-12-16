@@ -1,0 +1,133 @@
+---
+import Layout from "../layouts/Layout.astro";
+import * as m from "../paraglide/messages.js";
+import { apiJson, isUnauthorized, backendUnavailable } from "../lib/api";
+
+const cookies = Astro.request.headers.get("cookie") ?? "";
+
+const [meResult, sharesResult] = await Promise.allSettled([
+  apiJson<{ username: string; is_admin: boolean }>("/auth/me", { cookies }),
+  apiJson<unknown[]>("/card-shares", { cookies }),
+]);
+if (meResult.status === "rejected") {
+  if (!isUnauthorized(meResult.reason)) return backendUnavailable();
+  Astro.cookies.delete("candlr_token", { path: "/" });
+  return Astro.redirect("/login");
+}
+const user = meResult.value;
+const initialShares = sharesResult.status === "fulfilled" ? sharesResult.value : [];
+---
+
+<Layout title={m.shared_title()} user={{ username: user.username, is_admin: user.is_admin }} activePage="shared">
+  <main class="max-w-2xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <div>
+      <h1 class="text-lg font-semibold tracking-tight">{m.shared_title()}</h1>
+      <p class="text-sm text-zinc-600 dark:text-zinc-400 mt-1">{m.shared_description()}</p>
+    </div>
+
+    <p id="shared-empty" class="hidden text-sm text-zinc-500 dark:text-zinc-400 text-center py-12">{m.shared_empty()}</p>
+    <div id="shared-list" class="space-y-4"></div>
+  </main>
+
+  <script is:inline type="application/json" id="shared-data" set:html={JSON.stringify(initialShares).replace(/</g, "\\u003c")}></script>
+
+  <script>
+    import { marked } from "marked";
+    import DOMPurify from "dompurify";
+    import * as m from "../paraglide/messages.js";
+    import { errorDetail } from "../lib/apiError";
+    import { avatarHtml, escapeHtml } from "../lib/avatar.js";
+    import { formatDate } from "../lib/dates.js";
+    import { showToast } from "../lib/toast.js";
+
+    marked.setOptions({ breaks: true });
+
+    type ShareEvent = {
+      type_name: string;
+      month: number;
+      day: number;
+      year: number | null;
+      year_known: boolean;
+      notes: string | null;
+    };
+    type Share = {
+      id: number;
+      sender_username: string;
+      name: string;
+      address: string | null;
+      image_url: string | null;
+      events: ShareEvent[];
+    };
+
+    const list = document.getElementById("shared-list")!;
+    const empty = document.getElementById("shared-empty")!;
+    let shares: Share[] = JSON.parse(document.getElementById("shared-data")!.textContent || "[]");
+
+    function render() {
+      empty.classList.toggle("hidden", shares.length > 0);
+      list.innerHTML = shares
+        .map(
+          (s) => `
+        <article class="card p-5 space-y-4" data-share="${s.id}">
+          <div class="flex items-start gap-3">
+            ${avatarHtml(s, "w-12 h-12 text-sm flex-shrink-0")}
+            <div class="min-w-0 flex-1">
+              <h2 class="text-base font-semibold truncate">${escapeHtml(s.name)}</h2>
+              <p class="text-xs text-zinc-500 dark:text-zinc-400">${escapeHtml(m.shared_from({ name: s.sender_username }))}</p>
+              ${s.address ? `<p class="text-xs text-zinc-500 dark:text-zinc-400 whitespace-pre-line [overflow-wrap:anywhere] mt-1">${escapeHtml(s.address)}</p>` : ""}
+            </div>
+          </div>
+          <ul class="space-y-2">
+            ${s.events
+              .map(
+                (ev) => `
+              <li class="text-sm">
+                <span class="font-medium">${escapeHtml(ev.type_name)}</span>
+                <span class="text-zinc-600 dark:text-zinc-300"> &middot; ${escapeHtml(formatDate(ev))}</span>
+                ${ev.notes ? `<div class="prose-notes text-xs text-zinc-600 dark:text-zinc-300 mt-1">${DOMPurify.sanitize(marked.parse(ev.notes) as string)}</div>` : ""}
+              </li>`,
+              )
+              .join("")}
+          </ul>
+          <div class="flex gap-2 justify-end">
+            <button type="button" class="btn-secondary" data-reject="${s.id}">${escapeHtml(m.shared_decline())}</button>
+            <button type="button" class="btn-primary" data-accept="${s.id}">${escapeHtml(m.shared_accept())}</button>
+          </div>
+        </article>`,
+        )
+        .join("");
+    }
+
+    async function answer(id: number, action: "accept" | "reject", buttons: HTMLButtonElement[]) {
+      buttons.forEach((b) => (b.disabled = true));
+      try {
+        const res = await fetch(`/api/card-shares/${id}/${action}`, { method: "POST" });
+        if (!res.ok) throw new Error(errorDetail(await res.text(), m.shared_failed()));
+        const share = shares.find((s) => s.id === id)!;
+        shares = shares.filter((s) => s.id !== id);
+        render();
+        showToast(action === "accept" ? m.shared_accepted({ name: share.name }) : m.shared_declined());
+        const badge = document.getElementById("shared-badge");
+        const dot = document.getElementById("shared-dot");
+        if (badge) {
+          if (shares.length) badge.textContent = String(shares.length);
+          else { badge.setAttribute("hidden", ""); dot?.setAttribute("hidden", ""); }
+        }
+      } catch (e) {
+        showToast((e as Error).message, "error");
+        buttons.forEach((b) => (b.disabled = false));
+      }
+    }
+
+    list.addEventListener("click", (e) => {
+      const target = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-accept], [data-reject]");
+      if (!target) return;
+      const card = target.closest("[data-share]")!;
+      const buttons = [...card.querySelectorAll<HTMLButtonElement>("button")];
+      if (target.dataset.accept) answer(Number(target.dataset.accept), "accept", buttons);
+      else answer(Number(target.dataset.reject), "reject", buttons);
+    });
+
+    render();
+  </script>
+</Layout>

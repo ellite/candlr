@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from ..auth import hash_password
 from ..database import get_db
 from ..images import delete_image
+from .card_shares import delete_user_share_files
 from ..models import User
 from ..schemas import LanguageUpdate, UserOut, UserAdminUpdate, UserRegister
 from ..dependencies import get_admin_user, get_current_user
@@ -89,6 +90,7 @@ def delete_user(
         if person.image_filename:
             delete_image(person.image_filename)
 
+    delete_user_share_files(db, user.id)
     db.delete(user)
     db.commit()
     return {"ok": True}

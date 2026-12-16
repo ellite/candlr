@@ -29,12 +29,19 @@ class User(Base):
 
     two_factor = relationship("TwoFactorAuth", uselist=False, cascade="all, delete-orphan")
     sessions = relationship("UserSession", back_populates="user", cascade="all, delete-orphan")
+    device_authorizations = relationship("DeviceAuthorization", cascade="all, delete-orphan")
     notification_channels = relationship("NotificationChannel", cascade="all, delete-orphan")
     push_subscriptions = relationship("PushSubscription", cascade="all, delete-orphan")
     password_reset_tokens = relationship("PasswordResetToken", cascade="all, delete-orphan")
     event_types = relationship("EventType", cascade="all, delete-orphan")
     people = relationship("Person", cascade="all, delete-orphan")
     shares = relationship("Share", cascade="all, delete-orphan")
+    incoming_card_shares = relationship(
+        "CardShare", foreign_keys="CardShare.recipient_id", cascade="all, delete-orphan", overlaps="sent_card_shares"
+    )
+    sent_card_shares = relationship(
+        "CardShare", foreign_keys="CardShare.sender_id", cascade="all, delete-orphan", overlaps="incoming_card_shares"
+    )
 
     @property
     def has_password(self) -> bool:
@@ -49,8 +56,21 @@ class UserSession(Base):
     expires_at = Column(DateTime(timezone=True), nullable=False)
     # "Keep me logged in" sessions slide: see POST /auth/refresh.
     remember = Column(Boolean, nullable=False, default=False, server_default="0")
+    device_name = Column(String(100), nullable=False, default="Browser", server_default="Browser")
 
     user = relationship("User", back_populates="sessions")
+
+
+class DeviceAuthorization(Base):
+    __tablename__ = "device_authorizations"
+
+    # Neither code is kept in plaintext. Only the app receives device_code.
+    device_hash = Column(String(64), primary_key=True)
+    user_hash = Column(String(64), unique=True, nullable=False)
+    device_name = Column(String(100), nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=True)
+    approval_jti = Column(String, nullable=True)
 
 
 class NotificationChannel(Base):
@@ -157,6 +177,36 @@ class ShareEventType(Base):
 
     share_id = Column(Integer, ForeignKey("shares.id", ondelete="CASCADE"), primary_key=True)
     event_type_id = Column(Integer, ForeignKey("event_types.id", ondelete="CASCADE"), primary_key=True)
+
+
+class CardShare(Base):
+    """A card one user has offered another. It holds a full snapshot (the
+    sender can edit or delete the original afterwards) plus its own copy of
+    the photo. Accepting turns it into a Person for the recipient and
+    removes the row; rejecting removes it and the photo copy."""
+
+    __tablename__ = "card_shares"
+
+    id = Column(Integer, primary_key=True)
+    sender_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    recipient_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String, nullable=False)
+    address = Column(Text, nullable=True)
+    image_filename = Column(String, nullable=True)
+    # [{type_name, interval, unit, month, day, year, year_known, notes, notify}]
+    # Event types travel by name and cadence: the recipient has their own.
+    events = Column(JSON, nullable=False, default=list)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    sender = relationship("User", foreign_keys=[sender_id], overlaps="sent_card_shares")
+
+    @property
+    def sender_username(self) -> str:
+        return self.sender.username
+
+    @property
+    def image_url(self) -> Optional[str]:
+        return f"/card-shares/{self.id}/image" if self.image_filename else None
 
 
 class Person(Base):

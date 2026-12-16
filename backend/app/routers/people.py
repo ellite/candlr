@@ -15,6 +15,7 @@ from ..schemas import (
     AccountDelete,
     BulkRequest,
     BulkResult,
+    CardSave,
     EventInput,
     ImageUrlRequest,
     PersonCreate,
@@ -60,6 +61,43 @@ def _get_event(db: Session, user_id: int, event_id: int) -> Event:
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
     return event
+
+
+def _save_card(db: Session, user: User, data: CardSave, person: Person | None = None):
+    existing = {event.id: event for event in person.events} if person else {}
+    ids = [event.id for event in data.events if event.id is not None]
+    if len(ids) != len(set(ids)) or any(event_id not in existing for event_id in ids):
+        raise HTTPException(400, "Invalid card dates")
+    # Validate everything before changing the name, adding rows or removing
+    # dates. The old partial-update endpoints retain their existing contract.
+    for event in data.events:
+        _check_fits_type(_get_event_type(db, user.id, event.event_type_id), event)
+    if person is None:
+        person = Person(user_id=user.id)
+        db.add(person)
+    person.name, person.address = data.name, data.address
+    dates = []
+    for event in data.events:
+        row = existing[event.id] if event.id is not None else Event()
+        for field, value in event.model_dump(exclude={"id"}).items():
+            setattr(row, field, value)
+        dates.append(row)
+    # delete-orphan removes omitted dates and their delivery records; existing
+    # rows retain their IDs and CardDAV source keys.
+    person.events = dates
+    db.commit()
+    db.expire_all()
+    return _get_person(db, user.id, person.id)
+
+
+@router.post("/cards", response_model=PersonOut, status_code=201)
+def create_card(data: CardSave, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return _save_card(db, current_user, data)
+
+
+@router.put("/cards/{person_id}", response_model=PersonOut)
+def save_card(person_id: int, data: CardSave, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return _save_card(db, current_user, data, _get_person(db, current_user.id, person_id))
 
 
 @router.get("/people", response_model=list[PersonOut])
