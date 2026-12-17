@@ -128,7 +128,7 @@ self.addEventListener("push", (event) => {
       body: data.body || "",
       data: { url: data.url || "/" },
       icon: "/icons/icon-192.png?v=4",
-      badge: "/favicon-v4.png",
+      badge: "/icons/badge-96.png?v=1",
     })
   );
 });
