@@ -51,14 +51,17 @@ def _set_auth_cookie(response: Response, token: str, remember: bool = False):
     )
 
 
-def _create_session(db: Session, user: User, remember: bool = False, device_name: str = "Browser") -> str:
+from ..device_name import current_device
+
+
+def _create_session(db: Session, user: User, remember: bool = False, device_name: str | None = None) -> str:
     token, jti, expires_at = create_access_token(user.id, remember)
     # prune expired sessions for this user opportunistically
     db.query(UserSession).filter(
         UserSession.user_id == user.id,
         UserSession.expires_at <= datetime.now(timezone.utc),
     ).delete()
-    db.add(UserSession(jti=jti, user_id=user.id, expires_at=expires_at, remember=remember, device_name=device_name))
+    db.add(UserSession(jti=jti, user_id=user.id, expires_at=expires_at, remember=remember, device_name=device_name or current_device()))
     db.commit()
     return token
 

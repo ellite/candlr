@@ -5,6 +5,7 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 from .config import settings
 from .limiter import limiter
+from .device_name import set_user_agent, reset_user_agent
 from .routers import two_factor
 from .routers import client, card_shares
 from .routers import auth, oidc, notifications, event_types, people, data, calendar_feed, shares, carddav, settings as settings_router
@@ -24,6 +25,15 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def remember_user_agent(request: Request, call_next):
+    token = set_user_agent(request.headers.get("user-agent"))
+    try:
+        return await call_next(request)
+    finally:
+        reset_user_agent(token)
 
 
 @app.middleware("http")
