@@ -48,9 +48,12 @@ const { title = "Candlr", fullPage = false, user = null, activePage } = Astro.pr
   ]}>
     {user && <NavBar user={user} activePage={activePage} />}
     <slot />
+    {user && <span id="push-user" data-name={user.username} hidden></span>}
     {user && <MobileNav activePage={activePage} />}
     <Toast />
     <script>
+      import { syncPush } from "../lib/push.js";
+
       // Registered on every page, including login/register - not just when
       // logged in - so the browser can evaluate install criteria (manifest +
       // an active service worker) from the very first visit, not only once a
@@ -62,6 +65,8 @@ const { title = "Candlr", fullPage = false, user = null, activePage } = Astro.pr
           navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch((err) => {
             console.warn("[SW] Registration failed:", err);
           });
+          const username = document.getElementById("push-user")?.dataset.name;
+          if (username) syncPush(username);
         });
       }
     </script>

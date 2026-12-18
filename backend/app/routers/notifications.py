@@ -178,6 +178,34 @@ def webpush_subscribe(
     return {"ok": True}
 
 
+@router.post("/webpush/sync")
+def webpush_sync(
+    data: PushSubscriptionCreate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Lets a page check that the server still knows this browser's subscription.
+
+    Unlike subscribe, it runs without a click, so it never creates a
+    subscription or takes one over from another account.
+    """
+    existing = db.query(PushSubscription).filter(PushSubscription.endpoint == data.endpoint).first()
+    if not existing:
+        return {"status": "missing"}
+    if existing.user_id != current_user.id:
+        return {"status": "other"}
+
+    existing.p256dh = data.keys.p256dh
+    existing.auth = data.keys.auth
+    row = _get_channel_row(db, current_user.id, "webpush")
+    if row:
+        row.enabled = True
+    else:
+        db.add(NotificationChannel(user_id=current_user.id, channel="webpush", enabled=True, config={}))
+    db.commit()
+    return {"status": "ok"}
+
+
 @router.post("/webpush/unsubscribe")
 def webpush_unsubscribe(
     data: PushSubscriptionDelete,

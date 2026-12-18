@@ -1,6 +1,9 @@
 import json
+import logging
+from urllib.parse import urlsplit
 
 from pywebpush import webpush, WebPushException
+from requests import RequestException
 from sqlalchemy.orm import Session
 
 from ..config import settings
@@ -9,6 +12,8 @@ from .errors import NotifierError
 
 
 PUSH_TTL_SECONDS = 24 * 60 * 60
+
+log = logging.getLogger(__name__)
 
 
 def send(db: Session, user_id: int, title: str, body: str, *, url: str | None = None) -> None:
@@ -45,12 +50,20 @@ def send(db: Session, user_id: int, title: str, body: str, *, url: str | None = 
             delivered += 1
         except WebPushException as e:
             status_code = getattr(e.response, "status_code", None)
+            # Host and status only: the full endpoint is a capability URL.
+            log.warning("Web push rejected host=%s status=%s", urlsplit(sub.endpoint).hostname, status_code)
             if status_code in (404, 410):
                 # The browser/OS dropped this subscription; stop targeting it.
                 db.delete(sub)
                 pruned += 1
             else:
                 errors.append(str(e))
+        except RequestException as e:
+            # One unreachable push service must not stop the other devices. The
+            # error text holds the endpoint, so report only its type.
+            host = urlsplit(sub.endpoint).hostname
+            log.warning("Web push unreachable host=%s error=%s", host, type(e).__name__)
+            errors.append(f"Could not reach {host}")
 
     # The session doesn't autoflush (see database.py), so count what's left
     # from what we already know rather than re-querying stale rows.
