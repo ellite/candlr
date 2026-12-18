@@ -15,13 +15,15 @@ COPY frontend/src ./src
 RUN npm run build
 
 # ── Stage 2: Production frontend dependencies ─────────────────────────────────
-# Runs on the target platform (no --platform flag) so native optional packages
-# match the image architecture and libc, unlike the BUILDPLATFORM stage above.
-FROM node:22-alpine AS frontend-deps
+# Runs on the build platform too: Node crashes under QEMU emulation. npm is told
+# the target platform so it picks the matching native optional packages.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS frontend-deps
+ARG TARGETARCH
 WORKDIR /app/frontend
 
 COPY frontend/package*.json ./
-RUN npm ci --omit=dev \
+RUN npm ci --omit=dev --os=linux --libc=musl \
+      --cpu="$([ "$TARGETARCH" = amd64 ] && echo x64 || echo "$TARGETARCH")" \
     && npm cache clean --force
 
 # ── Stage 3: Runtime (Python + Node + supervisord) ────────────────────────────
