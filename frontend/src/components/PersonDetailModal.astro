@@ -5,6 +5,7 @@
 // callback the including page provides, since the add/edit form + image
 // cropper only exist on the Events page.
 import * as m from "../paraglide/messages.js";
+import DemoLock from "./DemoLock.astro";
 ---
 
 <div id="detail-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center">
@@ -36,7 +37,9 @@ import * as m from "../paraglide/messages.js";
     <div id="detail-events" class="space-y-3 mb-4"></div>
 
     <button id="detail-add-event-btn" class="btn-secondary w-full text-sm mb-2">{m.person_add_another()}</button>
+<DemoLock>
     <button id="detail-share-btn" type="button" class="btn-secondary w-full text-sm mb-4">{m.share_card()}</button>
+</DemoLock>
 
     <div class="pt-4 border-t">
       <button id="detail-delete-person-btn" type="button" class="w-full text-sm font-medium px-4 py-2.5 rounded-lg bg-red-600 hover:bg-red-500 text-white transition-colors">

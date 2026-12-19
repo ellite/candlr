@@ -164,6 +164,7 @@ Database migrations run automatically on startup - no manual steps required.
 | `REMEMBER_ME_DAYS` | `30` | How long a "Keep me logged in" session lasts. It is pushed out again each time you use the app, so it only ends after this many days without activity. |
 | `COOKIE_SECURE` | `false` | Set to `true` when serving over HTTPS, so the auth cookie is marked secure. |
 | `DOCS_ENABLED` | `false` | Set to `true` to expose `/docs` and `/redoc` on the backend. |
+| `DEMO_MODE` | `false` | Public demo instance: shows a banner and turns off password, 2FA, connected devices, user management, notifications, sharing, calendar feeds, address book sync, import/export, photos, bulk delete and account deletion. The first account can still be created; after that registration is closed. Resetting the data is up to you. |
 | `ENABLE_REGISTRATIONS` | `false` | The very first account can always be created; this gates every account after that. |
 | `REGISTRATION_MAX_ALLOWED_USERS` | `0` | `0` means unlimited. Only checked when `ENABLE_REGISTRATIONS` is true. |
 | `BACKEND_PORT` | `8000` | Internal port the backend binds to. Override only if `8000` conflicts on bare metal. |

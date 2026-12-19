@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..database import get_db
+from ..demo import block_in_demo
 from ..models import User
 from ..schemas import OidcConfigOut, OidcAuthorizeOut, OidcExchangeRequest
 from ..seed import seed_default_event_types
@@ -42,13 +43,13 @@ def _require_oidc_settings():
 @router.get("/config", response_model=OidcConfigOut)
 def oidc_config():
     return OidcConfigOut(
-        enabled=settings.oidc_enabled,
+        enabled=settings.oidc_enabled and not settings.demo_mode,
         provider_name=settings.oidc_provider_name,
-        disable_password_login=settings.oidc_disable_password_login,
+        disable_password_login=settings.oidc_disable_password_login and not settings.demo_mode,
     )
 
 
-@router.get("/authorize", response_model=OidcAuthorizeOut)
+@router.get("/authorize", response_model=OidcAuthorizeOut, dependencies=[block_in_demo])
 def oidc_authorize():
     """Returns the provider's authorization URL and a random state token.
 
@@ -72,7 +73,7 @@ def oidc_authorize():
     return OidcAuthorizeOut(auth_url=auth_url, state=state)
 
 
-@router.post("/exchange")
+@router.post("/exchange", dependencies=[block_in_demo])
 def oidc_exchange(
     payload: OidcExchangeRequest,
     response: Response,

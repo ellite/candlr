@@ -536,5 +536,7 @@
   "shared_accepted": "{name} foi adicionado aos seus cartões.",
   "shared_declined": "Partilha recusada.",
   "shared_failed": "Não foi possível atualizar a partilha",
-  "shared_notes": "Notas"
+  "shared_notes": "Notas",
+  "demo_banner": "Modo de demonstração: algumas ações e definições estão desativadas.",
+  "demo_unavailable": "Não disponível no modo de demonstração."
 }

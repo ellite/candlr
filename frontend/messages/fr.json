@@ -536,5 +536,7 @@
   "shared_accepted": "{name} a été ajouté à vos fiches.",
   "shared_declined": "Partage refusé.",
   "shared_failed": "Impossible de mettre à jour le partage",
-  "shared_notes": "Notes"
+  "shared_notes": "Notes",
+  "demo_banner": "Mode démo : certaines actions et certains réglages sont désactivés.",
+  "demo_unavailable": "Non disponible en mode démo."
 }

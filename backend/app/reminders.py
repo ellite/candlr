@@ -134,6 +134,9 @@ def main():
         signal.signal(sig, lambda *_: stopping.set())
     log.info("Reminder worker started (timezone=%s)", settings.timezone)
     while not stopping.is_set():
+        if settings.demo_mode:  # a demo sends nothing and syncs nothing
+            stopping.wait(60)
+            continue
         try:
             run_once()
         except Exception:

@@ -6,6 +6,8 @@ import PasswordInput from "../components/PasswordInput.astro";
 import LanguageSwitcher from "../components/LanguageSwitcher.astro";
 import { apiJson, isUnauthorized, backendUnavailable } from "../lib/api";
 import * as m from "../paraglide/messages.js";
+import DemoLock from "../components/DemoLock.astro";
+import { isDemoMode } from "../lib/demo";
 
 const cookies = Astro.request.headers.get("cookie") ?? "";
 
@@ -132,6 +134,7 @@ const notifyTime = notifyPreferencesResult.status === "fulfilled" ? notifyPrefer
 
     <section class="card p-6">
       <h2 class="text-sm font-medium mb-1">{m.settings_password_title()}</h2>
+<DemoLock note>
       {user.has_password ? (
         <>
           <p class="text-sm text-zinc-600 dark:text-zinc-300 mb-4">{m.settings_password_description()}</p>
@@ -158,6 +161,7 @@ const notifyTime = notifyPreferencesResult.status === "fulfilled" ? notifyPrefer
           {m.settings_password_sso()}
         </p>
       )}
+</DemoLock>
     </section>
 
     <section class="card p-6">
@@ -175,6 +179,7 @@ const notifyTime = notifyPreferencesResult.status === "fulfilled" ? notifyPrefer
         <div id="notify-time-status" class="hidden text-sm px-3.5 py-2.5 rounded-lg mt-3"></div>
       </div>
 
+<DemoLock note>
       <div class="space-y-5">
         <details class="group pb-5 border-b">
           <summary class="flex items-center justify-between gap-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
@@ -355,6 +360,7 @@ const notifyTime = notifyPreferencesResult.status === "fulfilled" ? notifyPrefer
           </div>
         </div>
       </div>
+</DemoLock>
     </section>
 
     <section id="shares" class="card p-6">
@@ -362,6 +368,7 @@ const notifyTime = notifyPreferencesResult.status === "fulfilled" ? notifyPrefer
       <p class="text-sm text-zinc-600 dark:text-zinc-300 mb-4">
         {m.settings_shares_description()}
       </p>
+      {isDemoMode() && <p class="text-sm text-amber-700 dark:text-amber-400">{m.demo_unavailable()}</p>}
       <ul id="share-list" class="space-y-1.5"></ul>
       <p id="share-empty" class="hidden text-sm text-zinc-500 dark:text-zinc-400">
         {m.settings_shares_empty_before()} <a href="/calendar" class="font-medium hover:underline">{m.settings_shares_empty_link()}</a> {m.settings_shares_empty_after()}
@@ -374,9 +381,19 @@ const notifyTime = notifyPreferencesResult.status === "fulfilled" ? notifyPrefer
       <p class="text-sm text-zinc-600 dark:text-zinc-300 mb-4">
         {m.settings_import_export_description()}
       </p>
+<DemoLock note>
       <div class="flex flex-wrap gap-2 mb-5">
-        <a href="/api/data/export?format=csv" download class="btn-secondary">{m.settings_export_csv()}</a>
-        <a href="/api/data/export?format=json" download class="btn-secondary">{m.settings_export_json()}</a>
+        {isDemoMode() ? (
+          <>
+            <button type="button" class="btn-secondary">{m.settings_export_csv()}</button>
+            <button type="button" class="btn-secondary">{m.settings_export_json()}</button>
+          </>
+        ) : (
+          <>
+            <a href="/api/data/export?format=csv" download class="btn-secondary">{m.settings_export_csv()}</a>
+            <a href="/api/data/export?format=json" download class="btn-secondary">{m.settings_export_json()}</a>
+          </>
+        )}
       </div>
 
       <label
@@ -394,6 +411,7 @@ const notifyTime = notifyPreferencesResult.status === "fulfilled" ? notifyPrefer
       <button id="import-btn" class="btn-secondary mt-3" disabled>{m.settings_import()}</button>
       <div id="import-status" class="hidden text-sm px-3.5 py-2.5 rounded-lg mt-3"></div>
       <ul id="import-errors" class="hidden list-disc pl-5 mt-2 text-xs text-zinc-600 dark:text-zinc-300 space-y-0.5"></ul>
+</DemoLock>
 
       <details class="mt-4 text-xs text-zinc-600 dark:text-zinc-300">
         <summary class="cursor-pointer">{m.settings_file_format()}</summary>
@@ -410,6 +428,7 @@ const notifyTime = notifyPreferencesResult.status === "fulfilled" ? notifyPrefer
       <p class="text-sm text-zinc-600 dark:text-zinc-300 mb-4">
         {m.settings_carddav_description()}
       </p>
+<DemoLock note>
       <div class="space-y-3 max-w-md">
         <div>
           <label class="label" for="carddav-url">{m.settings_carddav_url()}</label>
@@ -436,6 +455,7 @@ const notifyTime = notifyPreferencesResult.status === "fulfilled" ? notifyPrefer
       </div>
       <div id="carddav-status" class="hidden text-sm px-3.5 py-2.5 rounded-lg mt-3"></div>
       <ul id="carddav-errors" class="hidden list-disc pl-5 mt-2 text-xs text-zinc-600 dark:text-zinc-300 space-y-0.5"></ul>
+</DemoLock>
     </section>
 
     <section class="card p-6">
@@ -443,9 +463,11 @@ const notifyTime = notifyPreferencesResult.status === "fulfilled" ? notifyPrefer
       <p class="text-sm text-zinc-600 dark:text-zinc-300 mb-4">
         {m.settings_data_description()}
       </p>
+<DemoLock note>
       <button id="open-delete-events-modal" class="text-sm font-medium px-4 py-2.5 rounded-lg bg-red-600 hover:bg-red-500 text-white transition-colors">
         {m.settings_delete_all_events_button()}
       </button>
+</DemoLock>
     </section>
 
     <section class="card p-6 border-red-200 dark:border-red-900/50">
@@ -453,9 +475,11 @@ const notifyTime = notifyPreferencesResult.status === "fulfilled" ? notifyPrefer
       <p class="text-sm text-zinc-600 dark:text-zinc-300 mb-4">
         {m.settings_danger_description()}
       </p>
+<DemoLock note>
       <button id="open-delete-modal" class="text-sm font-medium px-4 py-2.5 rounded-lg bg-red-600 hover:bg-red-500 text-white transition-colors">
         {m.settings_delete_account_button()}
       </button>
+</DemoLock>
     </section>
   </main>
 
@@ -1638,7 +1662,8 @@ const notifyTime = notifyPreferencesResult.status === "fulfilled" ? notifyPrefer
 
     // Loaded client-side rather than at render so the links (the secret) are
     // not baked into the service worker's cached copy of this page.
-    listShares()
+    // A demo instance refuses the request, and the section already says why.
+    if (!document.documentElement.hasAttribute("data-demo")) listShares()
       .then((shares) => {
         shareList.replaceChildren(...shares.map(shareRow));
         shareEmpty.classList.toggle("hidden", shares.length > 0);

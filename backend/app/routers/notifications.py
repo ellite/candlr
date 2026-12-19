@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..database import get_db
+from ..demo import block_in_demo
 from ..dependencies import get_current_user
 from ..models import NotificationChannel, PushSubscription, User
 from ..netguard import UnsafeURLError, check_outbound_url
@@ -97,7 +98,7 @@ def list_channels(current_user: User = Depends(get_current_user), db: Session = 
     ]
 
 
-@router.put("/channels/{channel}", response_model=NotificationChannelOut)
+@router.put("/channels/{channel}", response_model=NotificationChannelOut, dependencies=[block_in_demo])
 def update_channel(
     channel: str,
     data: NotificationChannelUpdate,
@@ -121,7 +122,7 @@ def update_channel(
     return NotificationChannelOut(channel=row.channel, enabled=row.enabled, config=row.config)
 
 
-@router.post("/channels/{channel}/test")
+@router.post("/channels/{channel}/test", dependencies=[block_in_demo])
 def test_channel(channel: str, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if channel not in ALL_CHANNELS:
         raise HTTPException(status_code=404, detail="Unknown channel")
@@ -144,7 +145,7 @@ def webpush_public_key():
     return VapidPublicKeyOut(public_key=settings.vapid_public_key)
 
 
-@router.post("/webpush/subscribe")
+@router.post("/webpush/subscribe", dependencies=[block_in_demo])
 def webpush_subscribe(
     data: PushSubscriptionCreate,
     current_user: User = Depends(get_current_user),
@@ -178,7 +179,7 @@ def webpush_subscribe(
     return {"ok": True}
 
 
-@router.post("/webpush/sync")
+@router.post("/webpush/sync", dependencies=[block_in_demo])
 def webpush_sync(
     data: PushSubscriptionCreate,
     current_user: User = Depends(get_current_user),

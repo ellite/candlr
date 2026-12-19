@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from ..auth import hash_password
 from ..database import get_db
+from ..demo import block_in_demo
 from ..images import delete_image
 from .card_shares import delete_user_share_files
 from ..models import User
@@ -32,7 +33,7 @@ def list_users(
     return db.query(User).all()
 
 
-@router.post("/users", response_model=UserOut, status_code=status.HTTP_201_CREATED)
+@router.post("/users", response_model=UserOut, status_code=status.HTTP_201_CREATED, dependencies=[block_in_demo])
 def create_user(
     data: UserRegister,
     _: User = Depends(get_admin_user),
@@ -53,7 +54,7 @@ def create_user(
     return user
 
 
-@router.put("/users/{user_id}", response_model=UserOut)
+@router.put("/users/{user_id}", response_model=UserOut, dependencies=[block_in_demo])
 def update_user(
     user_id: int,
     data: UserAdminUpdate,
@@ -72,7 +73,7 @@ def update_user(
     return user
 
 
-@router.delete("/users/{user_id}")
+@router.delete("/users/{user_id}", dependencies=[block_in_demo])
 def delete_user(
     user_id: int,
     current_admin: User = Depends(get_admin_user),

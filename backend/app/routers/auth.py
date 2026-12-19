@@ -6,6 +6,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 from typing import Optional
 from ..database import get_db
+from ..demo import block_in_demo
 from ..models import User, UserSession, PasswordResetToken
 from ..schemas import (
     UserRegister,
@@ -75,7 +76,7 @@ def _registration_allowed(db: Session) -> bool:
     if count == 0:
         return True
 
-    if not settings.enable_registrations:
+    if settings.demo_mode or not settings.enable_registrations:
         return False
 
     # 0 means unlimited; otherwise enforce the cap
@@ -92,10 +93,10 @@ def registration_status(db: Session = Depends(get_db)):
 
 @router.get("/password-reset-status", response_model=PasswordResetStatusOut)
 def password_reset_status():
-    return PasswordResetStatusOut(enabled=bool(settings.smtp_address))
+    return PasswordResetStatusOut(enabled=bool(settings.smtp_address) and not settings.demo_mode)
 
 
-@router.post("/forgot-password")
+@router.post("/forgot-password", dependencies=[block_in_demo])
 @limiter.limit("5/minute")
 def forgot_password(request: Request, data: ForgotPasswordRequest, db: Session = Depends(get_db)):
     """Always returns 200, regardless of whether the email is registered,
@@ -124,7 +125,7 @@ def forgot_password(request: Request, data: ForgotPasswordRequest, db: Session =
     return {"message": "If that email is registered, a reset link has been sent."}
 
 
-@router.post("/reset-password/{token}")
+@router.post("/reset-password/{token}", dependencies=[block_in_demo])
 @limiter.limit("10/minute")
 def reset_password(request: Request, token: str, data: ResetPasswordRequest, db: Session = Depends(get_db)):
     record = db.query(PasswordResetToken).filter(PasswordResetToken.token == token).first()
@@ -253,7 +254,7 @@ def me(current_user: User = Depends(get_current_user)):
     return current_user
 
 
-@router.post("/change-password")
+@router.post("/change-password", dependencies=[block_in_demo])
 def change_password(
     data: ChangePassword,
     current_user: User = Depends(get_current_user),
@@ -268,7 +269,7 @@ def change_password(
     return {"ok": True}
 
 
-@router.delete("/me")
+@router.delete("/me", dependencies=[block_in_demo])
 def delete_account(
     data: AccountDelete,
     response: Response,

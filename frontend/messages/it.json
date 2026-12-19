@@ -536,5 +536,7 @@
   "shared_accepted": "{name} è stato aggiunto alle tue schede.",
   "shared_declined": "Condivisione rifiutata.",
   "shared_failed": "Impossibile aggiornare la condivisione",
-  "shared_notes": "Note"
+  "shared_notes": "Note",
+  "demo_banner": "Modalità demo: alcune azioni e impostazioni sono disattivate.",
+  "demo_unavailable": "Non disponibile in modalità demo."
 }

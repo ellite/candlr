@@ -1,22 +1,30 @@
 ---
 import * as m from "../paraglide/messages.js";
+import { isDemoMode } from "../lib/demo";
+const demo = isDemoMode();
 ---
 <section class="card p-6 space-y-4">
   <h2 class="text-sm font-medium">{m.sessions_title()}</h2>
-  <p class="text-sm text-zinc-600 dark:text-zinc-300">{m.sessions_description()}</p>
-  <ul id="session-list" class="space-y-3"></ul>
-  <p id="session-error" role="alert" class="text-sm text-red-600"></p>
+  {demo ? (
+    <p class="text-sm text-amber-700 dark:text-amber-400">{m.demo_unavailable()}</p>
+  ) : (
+    <>
+      <p class="text-sm text-zinc-600 dark:text-zinc-300">{m.sessions_description()}</p>
+      <ul id="session-list" class="space-y-3"></ul>
+      <p id="session-error" role="alert" class="text-sm text-red-600"></p>
+    </>
+  )}
 </section>
 <script>
   import * as m from "../paraglide/messages.js";
-  const list = document.querySelector<HTMLElement>("#session-list")!;
+  const list = document.querySelector<HTMLElement>("#session-list");
   const error = document.querySelector<HTMLElement>("#session-error")!;
   async function load() {
     try {
       const res = await fetch("/api/client/sessions");
       if (!res.ok) throw new Error(m.sessions_failed());
       const sessions = await res.json() as { id: string; device_name: string; current: boolean; expires_at: string }[];
-      list.replaceChildren(...sessions.map(session => {
+      list!.replaceChildren(...sessions.map(session => {
         const row = document.createElement("li");
         row.className = "flex items-center justify-between gap-4 text-sm";
         const label = document.createElement("span");
@@ -43,5 +51,5 @@ import * as m from "../paraglide/messages.js";
       }));
     } catch (e) { error.textContent = e instanceof Error ? e.message : m.sessions_failed(); }
   }
-  load();
+  if (list) load();
 </script>

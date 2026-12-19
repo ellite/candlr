@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     remember_me_days: int = 30
     cookie_secure: bool = False  # set True when serving over HTTPS
     docs_enabled: bool = False
+    # Public demo instance: see demo.py.
+    demo_mode: bool = False
     # Used to build absolute links in outgoing emails (e.g. the password
     # reset link). Set this to your real external URL in production.
     server_url: str = "http://localhost:4258"

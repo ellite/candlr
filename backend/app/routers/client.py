@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from ..auth import create_access_token, decode_token
 from ..config import settings
 from ..database import get_db
+from ..demo import block_in_demo
 from ..dependencies import get_current_user
 from ..events_logic import _today
 from ..limiter import limiter
@@ -167,7 +168,7 @@ def exchange(request: Request, data: ExchangeInput, response: Response, db: Sess
     return {"status": "authorized"}
 
 
-@router.get("/sessions")
+@router.get("/sessions", dependencies=[block_in_demo])
 def sessions(user: User = Depends(get_current_user), candlr_token: str | None = Cookie(default=None),
              db: Session = Depends(get_db)):
     decoded = decode_token(candlr_token) if candlr_token else None
@@ -176,7 +177,7 @@ def sessions(user: User = Depends(get_current_user), candlr_token: str | None = 
              "remember": row.remember, "current": bool(decoded and decoded[1] == row.jti)} for row in rows]
 
 
-@router.delete("/sessions/{session_id}", status_code=204)
+@router.delete("/sessions/{session_id}", status_code=204, dependencies=[block_in_demo])
 def revoke(session_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     rows = db.query(UserSession).filter(UserSession.user_id == user.id).all()
     row = next((row for row in rows if secrets.compare_digest(digest(row.jti), session_id)), None)

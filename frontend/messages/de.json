@@ -536,5 +536,7 @@
   "shared_accepted": "{name} wurde zu deinen Karten hinzugefügt.",
   "shared_declined": "Freigabe abgelehnt.",
   "shared_failed": "Freigabe konnte nicht aktualisiert werden",
-  "shared_notes": "Notizen"
+  "shared_notes": "Notizen",
+  "demo_banner": "Demomodus: Einige Aktionen und Einstellungen sind deaktiviert.",
+  "demo_unavailable": "Im Demomodus nicht verfügbar."
 }

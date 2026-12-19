@@ -3,6 +3,7 @@ import Layout from "../layouts/Layout.astro";
 import PasswordInput from "../components/PasswordInput.astro";
 import { apiJson, isUnauthorized, backendUnavailable } from "../lib/api";
 import * as m from "../paraglide/messages.js";
+import DemoLock from "../components/DemoLock.astro";
 
 const cookies = Astro.request.headers.get("cookie") ?? "";
 
@@ -88,6 +89,7 @@ const users = (await apiJson<AdminUser[]>("/settings/users", { cookies }).catch(
                         </svg>
                       </button>
                       <div class="user-actions-menu hidden absolute right-0 top-full z-20 mt-1 w-40 py-1 card shadow-lg" role="menu">
+<DemoLock>
                         <button
                           type="button"
                           role="menuitem"
@@ -106,6 +108,7 @@ const users = (await apiJson<AdminUser[]>("/settings/users", { cookies }).catch(
                         >
                           {m.common_delete()}
                         </button>
+</DemoLock>
                       </div>
                     </div>
                   )}
@@ -130,6 +133,7 @@ const users = (await apiJson<AdminUser[]>("/settings/users", { cookies }).catch(
             {m.admin_add_user_intro()}
           </p>
           <div id="add-user-error" class="hidden bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 text-sm px-3.5 py-2.5 rounded-lg mb-4"></div>
+<DemoLock note>
           <div class="space-y-3 max-w-sm">
             <div>
               <label class="label" for="new-user-username">{m.common_username()}</label>
@@ -145,6 +149,7 @@ const users = (await apiJson<AdminUser[]>("/settings/users", { cookies }).catch(
             </div>
             <button id="add-user-btn" type="button" class="btn-primary">{m.admin_add_user()}</button>
           </div>
+</DemoLock>
         </div>
       </details>
     </section>

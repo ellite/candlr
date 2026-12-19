@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, joinedload
 from ..auth import verify_password
 from ..config import settings
 from ..database import get_db
+from ..demo import block_in_demo, refuse_in_demo
 from ..dependencies import get_current_user
 from ..events_logic import start_year_problem
 from ..images import ImageError, download_image, normalize_image, save_image, delete_image
@@ -119,7 +120,7 @@ def list_people(
     return people
 
 
-@router.delete("/people")
+@router.delete("/people", dependencies=[block_in_demo])
 def delete_all_people(
     data: AccountDelete, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
@@ -148,6 +149,7 @@ def bulk_people(data: BulkRequest, current_user: User = Depends(get_current_user
     )
 
     if data.action == "delete":
+        refuse_in_demo()
         result = BulkResult(people=len(people), dates=sum(len(person.events) for person in people))
         filenames = [person.image_filename for person in people if person.image_filename]
         for person in people:
@@ -273,7 +275,7 @@ def delete_event(event_id: int, current_user: User = Depends(get_current_user), 
     return _get_person(db, current_user.id, person_id)
 
 
-@router.post("/people/{person_id}/image", response_model=PersonOut)
+@router.post("/people/{person_id}/image", response_model=PersonOut, dependencies=[block_in_demo])
 def upload_person_image(
     person_id: int,
     file: UploadFile = File(...),
@@ -294,7 +296,7 @@ def upload_person_image(
     return _get_person(db, current_user.id, person_id)
 
 
-@router.post("/images/preview")
+@router.post("/images/preview", dependencies=[block_in_demo])
 def preview_image_url(data: ImageUrlRequest, current_user: User = Depends(get_current_user)):
     """Fetches and normalizes a URL for the client-side crop editor, without
     saving it anywhere or associating it with a person yet - the editor
@@ -310,7 +312,7 @@ def preview_image_url(data: ImageUrlRequest, current_user: User = Depends(get_cu
     return Response(content=normalized, media_type=media_type)
 
 
-@router.delete("/people/{person_id}/image", response_model=PersonOut)
+@router.delete("/people/{person_id}/image", response_model=PersonOut, dependencies=[block_in_demo])
 def remove_person_image(
     person_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):

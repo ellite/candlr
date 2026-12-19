@@ -9,12 +9,13 @@ from sqlalchemy.orm import Session, joinedload
 from ..config import settings
 from ..data_transfer import load_user_people
 from ..database import get_db
+from ..demo import block_in_demo
 from ..dependencies import get_current_user
 from ..events_logic import needs_start_year
 from ..models import EventType, Person, Share, User
 from ..schemas import EventTypeOut
 
-router = APIRouter(tags=["shares"])
+router = APIRouter(tags=["shares"], dependencies=[block_in_demo])
 
 
 class ShareCreate(BaseModel):

@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from ..auth import verify_password
 from ..database import get_db
+from ..demo import block_in_demo
 from ..dependencies import get_current_user
 from ..limiter import limiter
 from ..models import User, UserSession, TwoFactorAuth
@@ -51,7 +52,7 @@ def status(response: Response, user: User = Depends(get_current_user), db: Sessi
     return {"enabled": bool(row and row.enabled), "recovery_codes_remaining": len(row.recovery_hashes) if row else 0}
 
 
-@router.post("/setup")
+@router.post("/setup", dependencies=[block_in_demo])
 def setup(data: PasswordInput, response: Response, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     row = mfa.locked_state(db, user.id)
     reauthenticate(db, user, row, data.password)
@@ -68,7 +69,7 @@ def setup(data: PasswordInput, response: Response, user: User = Depends(get_curr
     return {"secret": secret, "qr_code": "data:image/png;base64," + base64.b64encode(image.getvalue()).decode()}
 
 
-@router.post("/enable")
+@router.post("/enable", dependencies=[block_in_demo])
 def enable(data: CodeInput, response: Response, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     row = mfa.locked_state(db, user.id)
     mfa.check_limit(row)
@@ -89,7 +90,7 @@ def enable(data: CodeInput, response: Response, user: User = Depends(get_current
     return {"recovery_codes": codes}
 
 
-@router.post("/disable")
+@router.post("/disable", dependencies=[block_in_demo])
 def disable(data: ManageInput, response: Response, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     row = mfa.locked_state(db, user.id)
     reauthenticate(db, user, row, data.password)
@@ -105,7 +106,7 @@ def disable(data: ManageInput, response: Response, user: User = Depends(get_curr
     return {"ok": True}
 
 
-@router.post("/recovery-codes")
+@router.post("/recovery-codes", dependencies=[block_in_demo])
 def regenerate(data: ManageInput, response: Response, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     row = mfa.locked_state(db, user.id)
     reauthenticate(db, user, row, data.password)

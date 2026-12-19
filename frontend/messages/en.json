@@ -536,5 +536,7 @@
   "shared_accepted": "{name} was added to your cards.",
   "shared_declined": "Share declined.",
   "shared_failed": "Could not update the share",
-  "shared_notes": "Notes"
+  "shared_notes": "Notes",
+  "demo_banner": "Demo mode: some actions and settings are disabled.",
+  "demo_unavailable": "Not available in demo mode."
 }

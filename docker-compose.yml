@@ -11,6 +11,7 @@ services:
       - SECRET_KEY=change-me-generate-a-random-string  # REQUIRED: replace with `openssl rand -hex 32`
       - COOKIE_SECURE=false  # set to true when serving over HTTPS
       - DOCS_ENABLED=false   # set to true to expose /docs and /redoc
+      # - DEMO_MODE=true     # public demo: banner, and risky features turned off
       - TIMEZONE=America/New_York  # IANA name; defaults to UTC. Determines "today" for the dashboard and reminders.
 
       # Registrations are disabled by default. Set to true to allow additional

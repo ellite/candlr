@@ -8,6 +8,7 @@ const cookies = Astro.request.headers.get("cookie") ?? "";
 import type { EventType, Person } from "../lib/events";
 import { cadenceLabel, isYearly } from "../lib/dates.js";
 import * as m from "../paraglide/messages.js";
+import DemoLock from "../components/DemoLock.astro";
 import { getLocale } from "../paraglide/runtime.js";
 
 const monthFormatter = new Intl.DateTimeFormat(getLocale(), { month: "long", timeZone: "UTC" });
@@ -102,7 +103,9 @@ const people = peopleResult.status === "fulfilled" ? peopleResult.value : [];
       <div class="grid grid-cols-3 gap-1.5 sm:contents">
         <button id="bulk-type-btn" type="button" class="btn-secondary text-sm px-2 sm:px-3 py-2 sm:order-3 whitespace-nowrap" disabled>{m.events_change_type()}</button>
         <button id="bulk-notify-btn" type="button" class="btn-secondary text-sm px-2 sm:px-3 py-2 sm:order-3" disabled>{m.events_reminders()}</button>
+<DemoLock>
         <button id="bulk-delete-btn" type="button" class="btn-secondary text-sm px-2 sm:px-3 py-2 sm:order-3 text-red-600 dark:text-red-400" disabled>{m.events_delete()}</button>
+</DemoLock>
       </div>
     </div>
   </div>
@@ -216,6 +219,7 @@ const people = peopleResult.status === "fulfilled" ? peopleResult.value : [];
         </div>
 
         <div id="form-image-fields" class="pt-3 border-t">
+<DemoLock note>
           <label class="label">{m.events_photo_optional()}</label>
           <div id="form-image-empty" class="flex gap-2">
             <label class="btn-secondary text-sm cursor-pointer flex-shrink-0 flex items-center">
@@ -230,6 +234,7 @@ const people = peopleResult.status === "fulfilled" ? peopleResult.value : [];
             <button type="button" id="form-image-edit-btn" class="text-sm px-2 text-zinc-600 dark:text-zinc-300 hover:underline">{m.events_crop()}</button>
             <button type="button" id="form-image-remove-btn" class="text-sm px-2 text-red-600 dark:text-red-400 hover:underline">{m.events_remove()}</button>
           </div>
+</DemoLock>
           <div id="form-image-error" class="hidden bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 text-xs px-3 py-2 rounded-lg mt-2"></div>
         </div>
 

@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 from ..data_transfer import ImportFormatError, apply_import, export_csv, export_json, load_user_people, parse_upload
 from ..database import get_db
+from ..demo import block_in_demo
 from ..dependencies import get_current_user
 from ..models import EventType, User
 
@@ -24,7 +25,7 @@ class ImportOut(BaseModel):
     errors: list[str]
 
 
-@router.get("/export")
+@router.get("/export", dependencies=[block_in_demo])
 def export_data(
     format: Literal["csv", "json"] = "json",
     current_user: User = Depends(get_current_user),
@@ -46,7 +47,7 @@ def export_data(
     )
 
 
-@router.post("/import", response_model=ImportOut)
+@router.post("/import", response_model=ImportOut, dependencies=[block_in_demo])
 def import_data(
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_user),

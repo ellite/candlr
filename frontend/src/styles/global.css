@@ -301,3 +301,9 @@ select:not(:disabled) {
     @apply bg-zinc-100 dark:bg-white/10;
   }
 }
+
+/* Controls switched off by DemoLock.astro. */
+[data-demo-lock] :is(button, input, select, label, .btn-secondary) {
+  opacity: 0.5;
+  cursor: not-allowed !important;
+}

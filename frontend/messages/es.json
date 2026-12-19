@@ -536,5 +536,7 @@
   "shared_accepted": "{name} se añadió a tus tarjetas.",
   "shared_declined": "Compartición rechazada.",
   "shared_failed": "No se pudo actualizar lo compartido",
-  "shared_notes": "Notas"
+  "shared_notes": "Notas",
+  "demo_banner": "Modo de demostración: algunas acciones y ajustes están desactivados.",
+  "demo_unavailable": "No disponible en el modo de demostración."
 }

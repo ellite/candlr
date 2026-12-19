@@ -1,0 +1,17 @@
+---
+// Disables everything inside on a demo instance. Outside demo mode it renders
+// nothing of its own.
+import { isDemoMode } from "../lib/demo";
+import * as m from "../paraglide/messages.js";
+
+interface Props { note?: boolean }
+const { note = false } = Astro.props;
+---
+{isDemoMode() ? (
+  <>
+    {note && <p class="text-sm text-amber-700 dark:text-amber-400 mb-3">{m.demo_unavailable()}</p>}
+    <fieldset disabled data-demo-lock class="contents" title={m.demo_unavailable()}><slot /></fieldset>
+  </>
+) : (
+  <slot />
+)}

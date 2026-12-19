@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from ..config import settings
 from ..database import SessionLocal, get_db
+from ..demo import block_in_demo
 from ..dependencies import get_current_user
 from ..events_logic import start_year_problem
 from ..images import copy_image, delete_image
@@ -54,7 +55,7 @@ def _notify(share_id: int) -> None:
                 log.warning("Card share notification failed channel=%s error=%s", channel.channel, type(exc).__name__)
 
 
-@router.post("/people/{person_id}/share")
+@router.post("/people/{person_id}/share", dependencies=[block_in_demo])
 @limiter.limit("30/minute")
 def share_card(
     request: Request,

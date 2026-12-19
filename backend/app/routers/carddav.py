@@ -5,12 +5,13 @@ from sqlalchemy.orm import Session
 
 from ..carddav import SOURCE, CardDavError, _now, check_url, encrypt_password, sync_user
 from ..database import get_db
+from ..demo import block_in_demo
 from ..dependencies import get_current_user
 from ..images import delete_image
 from ..models import CardDavAccount, Person, User
 from ..schemas import CardDavOut, CardDavSave
 
-router = APIRouter(prefix="/carddav", tags=["carddav"])
+router = APIRouter(prefix="/carddav", tags=["carddav"], dependencies=[block_in_demo])
 
 # Seconds between manual syncs, so the button can't be used to hammer the
 # address book server.

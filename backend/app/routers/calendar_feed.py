@@ -7,11 +7,12 @@ from sqlalchemy.orm import Session
 
 from ..data_transfer import load_user_people
 from ..database import get_db
+from ..demo import block_in_demo
 from ..dependencies import get_current_user
 from ..ical import build_calendar
 from ..models import User
 
-router = APIRouter(prefix="/calendar", tags=["calendar"])
+router = APIRouter(prefix="/calendar", tags=["calendar"], dependencies=[block_in_demo])
 
 
 class FeedOut(BaseModel):
