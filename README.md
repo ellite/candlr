@@ -18,6 +18,7 @@ Candlr keeps track of everyone's birthdays in one place, so you never miss one a
 ## Table of Contents
 
 - [Features](#features)
+- [Demo](#demo)
 - [Screenshots](#screenshots)
 - [Getting Started](#getting-started)
   - [Docker Compose](#docker-compose)
@@ -46,6 +47,17 @@ Candlr keeps track of everyone's birthdays in one place, so you never miss one a
 - **Dark / light theme**: Follows your system preference by default, with a manual toggle in the nav bar and on the login/register pages.
 - **SQLite storage**: A single file database - no separate database container to run or maintain.
 - **Single container**: Frontend and backend ship together - no separate services to manage.
+
+## Demo
+
+If you want to try Candlr, a demo is available at [https://candlr-demo.henrique.pt](https://candlr-demo.henrique.pt).  
+Some actions and settings are disabled there.  
+To access the demo use the following credentials:
+
+```
+Username: demo
+Password: demo
+```
 
 ## Screenshots
 
