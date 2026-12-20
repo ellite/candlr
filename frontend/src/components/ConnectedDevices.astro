@@ -23,13 +23,14 @@ const demo = isDemoMode();
     try {
       const res = await fetch("/api/client/sessions");
       if (!res.ok) throw new Error(m.sessions_failed());
-      const sessions = await res.json() as { id: string; device_name: string; current: boolean; expires_at: string }[];
+      const sessions = await res.json() as { id: string; device_name: string; current: boolean; expires_at: string | null }[];
       list!.replaceChildren(...sessions.map(session => {
         const row = document.createElement("li");
         row.className = "flex items-center justify-between gap-4 text-sm";
         const label = document.createElement("span");
-        const date = new Date(session.expires_at.endsWith("Z") || /[+-]\d\d:\d\d$/.test(session.expires_at) ? session.expires_at : session.expires_at + "Z");
-        label.textContent = session.device_name + (session.current ? ` (${m.sessions_current()})` : "") + " · " + m.sessions_expiry({ date: date.toLocaleDateString() });
+        const expiry = session.expires_at; // null for an API key
+        const date = expiry && new Date(expiry.endsWith("Z") || /[+-]\d\d:\d\d$/.test(expiry) ? expiry : expiry + "Z");
+        label.textContent = session.device_name + (session.current ? ` (${m.sessions_current()})` : "") + " · " + (date ? m.sessions_expiry({ date: date.toLocaleDateString() }) : m.sessions_api_key());
         const revoke = document.createElement("button");
         revoke.type = "button";
         revoke.className = "btn-secondary shrink-0";

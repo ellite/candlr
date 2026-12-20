@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session
 from typing import Optional
 from ..database import get_db
 from ..demo import block_in_demo
-from ..models import User, UserSession, PasswordResetToken
+from ..models import ApiKey, User, UserSession, PasswordResetToken
+from ..api_keys import PREFIX as API_KEY_PREFIX, digest as api_key_digest, presented_key
 from ..schemas import (
     UserRegister,
     UserLogin,
@@ -19,6 +20,8 @@ from ..schemas import (
     PasswordResetStatusOut,
     ForgotPasswordRequest,
     ResetPasswordRequest,
+    ApiKeyCreate,
+    ApiKeyOut,
 )
 from ..auth import hash_password, verify_password, create_access_token, decode_token, session_lifetime, sign_token
 from ..dependencies import get_current_user
@@ -145,6 +148,7 @@ def reset_password(request: Request, token: str, data: ResetPasswordRequest, db:
         raise HTTPException(status_code=400, detail="This reset link is invalid or has already been used")
 
     db.query(UserSession).filter(UserSession.user_id == user.id).delete()
+    db.query(ApiKey).filter(ApiKey.user_id == user.id).delete()
     db.query(TwoFactorAuth).filter(TwoFactorAuth.user_id == user.id).update({"challenge_hash": None, "challenge_expires_at": None, "pending_secret": None, "pending_expires_at": None})
     user.hashed_password = hash_password(data.new_password)
     db.query(PasswordResetToken).filter(PasswordResetToken.user_id == user.id).delete()
@@ -204,8 +208,13 @@ def login(request: Request, data: UserLogin, response: Response, db: Session = D
 def logout(
     response: Response,
     candlr_token: Optional[str] = Cookie(default=None),
+    api_key: Optional[str] = Depends(presented_key),
     db: Session = Depends(get_db),
 ):
+    # Signing out with a key revokes that key.
+    if api_key:
+        db.query(ApiKey).filter(ApiKey.key_hash == api_key_digest(api_key)).delete()
+        db.commit()
     # Also clear an expired or revoked cookie. Requiring a live session here
     # would strand a browser whose current session was revoked from Settings.
     if candlr_token:
@@ -228,8 +237,14 @@ REFRESH_AFTER = timedelta(hours=1)
 def refresh(
     response: Response,
     candlr_token: Optional[str] = Cookie(default=None),
+    api_key: Optional[str] = Depends(presented_key),
     db: Session = Depends(get_db),
 ):
+    # Keys don't expire, so there is nothing to extend.
+    if api_key:
+        if not db.get(ApiKey, api_key_digest(api_key)):
+            raise HTTPException(status_code=401, detail="Not authenticated")
+        return {"refreshed": False}
     decoded = decode_token(candlr_token) if candlr_token else None
     session = db.get(UserSession, decoded[1]) if decoded else None
     now = datetime.now(timezone.utc)
@@ -247,6 +262,24 @@ def refresh(
     db.commit()
     _set_auth_cookie(response, sign_token(session.user_id, session.jti, new_expiry), True)
     return {"refreshed": True}
+
+
+@router.post("/api-keys", response_model=ApiKeyOut, status_code=201, dependencies=[block_in_demo])
+@limiter.limit("10/minute")
+def create_api_key(
+    request: Request,
+    data: ApiKeyCreate,
+    current_user: User = Depends(get_current_user),
+    api_key: Optional[str] = Depends(presented_key),
+    db: Session = Depends(get_db),
+):
+    # Only a signed-in session mints keys, so a leaked key can't make more.
+    if api_key:
+        raise HTTPException(status_code=403, detail="Sign in to create an API key")
+    key = API_KEY_PREFIX + secrets.token_urlsafe(32)
+    db.add(ApiKey(key_hash=api_key_digest(key), user_id=current_user.id, name=data.name))
+    db.commit()
+    return ApiKeyOut(id=api_key_digest(key), name=data.name, key=key)
 
 
 @router.get("/me", response_model=UserOut)

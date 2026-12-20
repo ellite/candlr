@@ -66,6 +66,20 @@ when resolving API URLs. Reject redirects to other origins while authenticated.
    `DELETE /api/client/sessions/{id}` revokes one of that account's sessions.
    Session IDs do not expose JWTs or their identifiers.
 
+## API keys
+
+Every authenticated endpoint accepts an API key in place of the session cookie,
+as `Authorization: Bearer <key>` or `X-API-Key: <key>`. The second form is for
+installations whose proxy uses `Authorization` itself; the app sends it.
+
+After signing in as above, `POST /api/auth/api-keys` `{name}` returns
+`{id,name,key}` with status 201. The key is shown once, stored as a SHA-256 hash
+and does not expire. Only a session can create one. `GET /api/client/sessions`
+lists keys with `expires_at: null`, `DELETE /api/client/sessions/{id}` revokes
+one, `POST /api/auth/logout` sent with a key revokes that key, and a password
+reset revokes all of them. Two-factor changes do not revoke keys. Public demo
+instances refuse to create them.
+
 Device requests expire after ten minutes. Both codes are stored as SHA-256
 hashes. Start, inspection, approval and exchange are rate limited. Expired
 requests are pruned on the next start. All `/client/*`, `/auth/*` and `/oidc/*`

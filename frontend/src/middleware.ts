@@ -127,6 +127,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return withHeaders(await render(context, next), pathname);
   }
 
+  // API keys are checked by the backend, so these requests need no cookie.
+  const authorization = context.request.headers.get("authorization") ?? "";
+  if (pathname.startsWith("/api/") && (context.request.headers.has("x-api-key") || /^Bearer cnd_/i.test(authorization))) {
+    return withHeaders(await next(), pathname);
+  }
+
   const token = context.cookies.get("candlr_token");
   if (!token?.value) {
     // API clients need JSON 401s instead of a successful HTML login page.

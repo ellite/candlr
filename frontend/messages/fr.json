@@ -517,6 +517,7 @@
   "sessions_revoke": "Déconnecter l’appareil",
   "sessions_confirm": "Déconnecter cet appareil ?",
   "sessions_failed": "Impossible de charger les appareils connectés",
+  "sessions_api_key": "Clé API, sans expiration",
   "sessions_expiry": "Expire le {date}",
   "nav_shared": "Partagé avec moi",
   "share_card": "Partager la fiche",

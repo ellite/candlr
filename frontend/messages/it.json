@@ -517,6 +517,7 @@
   "sessions_revoke": "Disconnetti dispositivo",
   "sessions_confirm": "Disconnettere questo dispositivo?",
   "sessions_failed": "Impossibile caricare i dispositivi connessi",
+  "sessions_api_key": "Chiave API, senza scadenza",
   "sessions_expiry": "Scade il {date}",
   "nav_shared": "Condivisi con me",
   "share_card": "Condividi scheda",

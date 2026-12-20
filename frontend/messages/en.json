@@ -517,6 +517,7 @@
   "sessions_revoke": "Sign out device",
   "sessions_confirm": "Sign out this device?",
   "sessions_failed": "Could not load connected devices",
+  "sessions_api_key": "API key, no expiry",
   "sessions_expiry": "Expires {date}",
   "nav_shared": "Shared with me",
   "share_card": "Share card",

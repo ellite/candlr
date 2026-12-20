@@ -19,6 +19,7 @@ BLOCKED = """
 POST /auth/forgot-password
 POST /auth/reset-password/x
 POST /auth/change-password
+POST /auth/api-keys
 DELETE /auth/me
 POST /auth/2fa/setup
 POST /auth/2fa/enable

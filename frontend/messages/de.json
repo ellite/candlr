@@ -517,6 +517,7 @@
   "sessions_revoke": "Gerät abmelden",
   "sessions_confirm": "Dieses Gerät abmelden?",
   "sessions_failed": "Verbundene Geräte konnten nicht geladen werden",
+  "sessions_api_key": "API-Schlüssel, läuft nicht ab",
   "sessions_expiry": "Läuft am {date} ab",
   "nav_shared": "Mit mir geteilt",
   "share_card": "Karte teilen",

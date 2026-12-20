@@ -15,15 +15,22 @@ export const ALL: APIRoute = async ({ request, params }) => {
   // even though most requests here are plain JSON.
   const body = ["GET", "HEAD"].includes(request.method) ? undefined : await request.arrayBuffer();
 
+  const forwarded: Record<string, string> = {
+    "Content-Type": request.headers.get("content-type") ?? "application/json",
+  };
+  // API keys, and the User-Agent the backend names signed-in devices from.
+  for (const name of ["authorization", "x-api-key", "user-agent"]) {
+    const value = request.headers.get(name);
+    if (value) forwarded[name] = value;
+  }
+
   let upstreamRes: Response;
   try {
     upstreamRes = await apiFetch(backendPath, {
       method: request.method,
       cookies: cookieHeader,
       body: body && body.byteLength > 0 ? body : undefined,
-      headers: {
-        "Content-Type": request.headers.get("content-type") ?? "application/json",
-      },
+      headers: forwarded,
     });
   } catch (e) {
     return new Response(JSON.stringify({ detail: "Could not reach backend" }), {

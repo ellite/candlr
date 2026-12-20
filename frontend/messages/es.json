@@ -517,6 +517,7 @@
   "sessions_revoke": "Cerrar sesión del dispositivo",
   "sessions_confirm": "¿Cerrar sesión en este dispositivo?",
   "sessions_failed": "No se pudieron cargar los dispositivos conectados",
+  "sessions_api_key": "Clave de API, sin caducidad",
   "sessions_expiry": "Caduca el {date}",
   "nav_shared": "Compartido conmigo",
   "share_card": "Compartir tarjeta",

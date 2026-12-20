@@ -30,6 +30,7 @@ class User(Base):
     two_factor = relationship("TwoFactorAuth", uselist=False, cascade="all, delete-orphan")
     sessions = relationship("UserSession", back_populates="user", cascade="all, delete-orphan")
     device_authorizations = relationship("DeviceAuthorization", cascade="all, delete-orphan")
+    api_keys = relationship("ApiKey", cascade="all, delete-orphan")
     notification_channels = relationship("NotificationChannel", cascade="all, delete-orphan")
     push_subscriptions = relationship("PushSubscription", cascade="all, delete-orphan")
     password_reset_tokens = relationship("PasswordResetToken", cascade="all, delete-orphan")
@@ -59,6 +60,17 @@ class UserSession(Base):
     device_name = Column(String(100), nullable=False, default="Browser", server_default="Browser")
 
     user = relationship("User", back_populates="sessions")
+
+
+class ApiKey(Base):
+    """A credential for the API that lasts until it is revoked."""
+    __tablename__ = "api_keys"
+
+    # SHA-256 of the key. The key itself is shown once and never stored.
+    key_hash = Column(String(64), primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(100), nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
 class DeviceAuthorization(Base):

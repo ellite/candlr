@@ -19,7 +19,8 @@ from ..demo import block_in_demo
 from ..dependencies import get_current_user
 from ..events_logic import _today
 from ..limiter import limiter
-from ..models import DeviceAuthorization, User, UserSession
+from ..models import ApiKey, DeviceAuthorization, User, UserSession
+from ..api_keys import digest as api_key_digest, presented_key
 from .auth import _registration_allowed, _set_auth_cookie
 from .notifications import ALL_CHANNELS
 
@@ -73,7 +74,7 @@ def config(db: Session = Depends(get_db)):
         "api_version": 1,
         "timezone": settings.timezone,
         "today": _today().isoformat(),
-        "authentication": {"session_cookie": "candlr_token", "device_authorization": True},
+        "authentication": {"session_cookie": "candlr_token", "device_authorization": True, "api_key": True},
         "registration_enabled": _registration_allowed(db),
         "password_reset_enabled": bool(settings.smtp_address),
         "oidc": {"enabled": settings.oidc_enabled, "provider_name": settings.oidc_provider_name,
@@ -83,7 +84,7 @@ def config(db: Session = Depends(get_db)):
         "webpush_available": bool(settings.vapid_public_key and settings.vapid_private_key),
         "languages": ["en", "de", "es", "fr", "it", "pt-PT"],
         "features": ["people", "photos", "event_types", "cadence", "bulk", "data_transfer",
-                     "calendar_feed", "shares", "carddav", "notifications", "two_factor", "admin", "sessions", "atomic_cards", "card_shares"],
+                     "calendar_feed", "shares", "carddav", "notifications", "two_factor", "admin", "sessions", "atomic_cards", "card_shares", "api_keys"],
     }
 
 
@@ -170,17 +171,25 @@ def exchange(request: Request, data: ExchangeInput, response: Response, db: Sess
 
 @router.get("/sessions", dependencies=[block_in_demo])
 def sessions(user: User = Depends(get_current_user), candlr_token: str | None = Cookie(default=None),
-             db: Session = Depends(get_db)):
+             api_key: str | None = Depends(presented_key), db: Session = Depends(get_db)):
+    used = api_key_digest(api_key) if api_key else None
     decoded = decode_token(candlr_token) if candlr_token else None
     rows = db.query(UserSession).filter(UserSession.user_id == user.id, UserSession.expires_at > now()).all()
+    keys = db.query(ApiKey).filter(ApiKey.user_id == user.id).all()
     return [{"id": digest(row.jti), "device_name": row.device_name, "expires_at": row.expires_at,
-             "remember": row.remember, "current": bool(decoded and decoded[1] == row.jti)} for row in rows]
+             "remember": row.remember, "current": bool(not used and decoded and decoded[1] == row.jti)}
+            for row in rows] + [
+            {"id": row.key_hash, "device_name": row.name, "expires_at": None,
+             "remember": True, "current": row.key_hash == used} for row in keys]
 
 
 @router.delete("/sessions/{session_id}", status_code=204, dependencies=[block_in_demo])
 def revoke(session_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     rows = db.query(UserSession).filter(UserSession.user_id == user.id).all()
     row = next((row for row in rows if secrets.compare_digest(digest(row.jti), session_id)), None)
+    if not row:
+        keys = db.query(ApiKey).filter(ApiKey.user_id == user.id).all()
+        row = next((key for key in keys if secrets.compare_digest(key.key_hash, session_id)), None)
     if not row:
         raise HTTPException(404, "Session not found")
     db.delete(row)

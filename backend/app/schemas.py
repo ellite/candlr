@@ -19,6 +19,24 @@ class UserLogin(BaseModel):
     remember: bool = False
 
 
+class ApiKeyCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+
+    @field_validator("name")
+    @classmethod
+    def clean_name(cls, value):
+        value = value.strip()
+        if not value or any(ord(char) < 32 for char in value):
+            raise ValueError("Enter a name without control characters")
+        return value
+
+
+class ApiKeyOut(BaseModel):
+    id: str
+    name: str
+    key: str
+
+
 class TwoFactorRequired(BaseModel):
     requires_2fa: Literal[True] = True
 
