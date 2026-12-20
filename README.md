@@ -47,6 +47,7 @@ Candlr keeps track of everyone's birthdays in one place, so you never miss one a
 - **Dark / light theme**: Follows your system preference by default, with a manual toggle in the nav bar and on the login/register pages.
 - **SQLite storage**: A single file database - no separate database container to run or maintain.
 - **Single container**: Frontend and backend ship together - no separate services to manage.
+- **Android app**: use Candlr on your phone, on its own or connected to your server. [Get it on Google Play](https://play.google.com/store/apps/details?id=com.candlr.android).
 
 ## Demo
 
