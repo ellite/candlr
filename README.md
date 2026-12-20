@@ -18,6 +18,7 @@ Candlr keeps track of everyone's birthdays in one place, so you never miss one a
 ## Table of Contents
 
 - [Features](#features)
+- [Android App](#android-app)
 - [Demo](#demo)
 - [Screenshots](#screenshots)
 - [Getting Started](#getting-started)
@@ -47,7 +48,15 @@ Candlr keeps track of everyone's birthdays in one place, so you never miss one a
 - **Dark / light theme**: Follows your system preference by default, with a manual toggle in the nav bar and on the login/register pages.
 - **SQLite storage**: A single file database - no separate database container to run or maintain.
 - **Single container**: Frontend and backend ship together - no separate services to manage.
-- **Android app**: use Candlr on your phone, on its own or connected to your server. [Get it on Google Play](https://play.google.com/store/apps/details?id=com.candlr.android).
+- **Android app**: a [native app](#android-app) for your phone, on its own or connected to your server.
+
+## Android App
+
+Candlr for Android is a native app written in Kotlin with Jetpack Compose, not a wrapper around the website. Connect it to your own Candlr server to have your cards and calendar on your phone, or use it standalone, with everything stored on the device and no server needed. It can also remind you of the day's dates with notifications from the phone itself. Connecting to a server needs Candlr 2.8.0 or newer.
+
+<a href="https://play.google.com/store/apps/details?id=com.candlr.android"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="80"></a>
+
+<sub>Google Play and the Google Play logo are trademarks of Google LLC.</sub>
 
 ## Demo
 
